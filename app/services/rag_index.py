@@ -1,13 +1,21 @@
 from dataclasses import dataclass
 import math
 import re
-from typing import Dict, List
+from typing import Dict, List, Set
 
 from app.services.chunker import TextChunk, TextChunker
 from app.services.document_store import StoredDocument
 from app.services.text_normalizer import ArabicTextNormalizer
 
 _TOKEN_RE = re.compile(r"[\w\u0600-\u06FF]+")
+_AR_PREFIXES = ("وال", "بال", "كال", "فال", "لل", "ال", "و", "ف", "ب", "ك")
+_SYNONYM_GROUPS: List[Set[str]] = [
+    {"سريه", "كتمان", "حفاظ", "حفظ", "التزام", "يلتزم", "اسرار"},
+    {"منشاه", "مؤسسه", "شركه", "عمل", "جهه"},
+    {"مكافاه", "تعويض", "نهايه", "خدمه", "مستحقات"},
+    {"عقوبه", "جزاء", "مخالفه", "انذار", "خصم", "غياب"},
+    {"مده", "فتره", "ساعات", "دوام", "اجازه"},
+]
 
 
 @dataclass
@@ -29,7 +37,7 @@ class RagAnswer:
 
 
 class RagIndexService:
-    """Indexes chunks and retrieves cited passages for Arabic questions."""
+    """Hybrid lexical TF-IDF + Arabic prefix/synonym + char n-gram retrieval."""
 
     def __init__(
         self,
@@ -39,32 +47,52 @@ class RagIndexService:
         self.normalizer = normalizer or ArabicTextNormalizer()
         self.chunker = chunker or TextChunker(normalizer=self.normalizer)
         self._chunks: List[TextChunk] = []
-        self._chunk_tokens: List[Dict[str, int]] = []
+        self._chunk_tokens: List[Dict[str, float]] = []
+        self._chunk_ngrams: List[Set[str]] = []
         self._idf: Dict[str, float] = {}
+        self._synonym_map: Dict[str, Set[str]] = self._build_synonym_map()
 
-    def _strip_arabic_prefixes(self, token: str) -> str:
-        prefixes = ("وال", "بال", "كال", "فال", "لل", "ال", "و", "ف", "ب", "ك")
-        current = token
-        for p in prefixes:
-            if current.startswith(p) and len(current) - len(p) >= 2:
-                current = current[len(p):]
-                break
-        return current
+    @staticmethod
+    def _build_synonym_map() -> Dict[str, Set[str]]:
+        mapping: Dict[str, Set[str]] = {}
+        for group in _SYNONYM_GROUPS:
+            for term in group:
+                mapping.setdefault(term, set()).update(group - {term})
+        return mapping
 
-    def _tokenize(self, text: str) -> Dict[str, int]:
-        norm = self.normalizer.normalize(text)
-        counts: Dict[str, int] = {}
+    @staticmethod
+    def _strip_arabic_prefixes(token: str) -> str:
+        for p in _AR_PREFIXES:
+            if token.startswith(p) and len(token) - len(p) >= 2:
+                return token[len(p):]
+        return token
+
+    def _char_ngrams(self, text: str, n: int = 3) -> Set[str]:
+        compact = "".join(re.findall(r"[\u0600-\u06FF]", text))
+        if len(compact) < n:
+            return {compact} if compact else set()
+        return {compact[i : i + n] for i in range(len(compact) - n + 1)}
+
+    def _tokenize(self, text: str, *, expand_synonyms: bool = False) -> Dict[str, float]:
+        norm = self.normalizer.normalize(text, normalize_taa_marbuta=True)
+        weights: Dict[str, float] = {}
         for tok in _TOKEN_RE.findall(norm):
-            if len(tok) > 1:
-                stemmed = self._strip_arabic_prefixes(tok)
-                for term in {tok, stemmed}:
-                    if len(term) > 1:
-                        counts[term] = counts.get(term, 0) + 1
-        return counts
+            if len(tok) <= 1:
+                continue
+            stemmed = self._strip_arabic_prefixes(tok)
+            for term in {tok, stemmed}:
+                if len(term) > 1:
+                    weights[term] = weights.get(term, 0.0) + 1.0
+            if expand_synonyms:
+                for syn in self._synonym_map.get(stemmed, set()) | self._synonym_map.get(tok, set()):
+                    if len(syn) > 1:
+                        weights[syn] = weights.get(syn, 0.0) + 0.45
+        return weights
 
     def _rebuild_index(self) -> None:
         total_docs = len(self._chunks)
         self._chunk_tokens = [self._tokenize(c.normalized_text) for c in self._chunks]
+        self._chunk_ngrams = [self._char_ngrams(c.normalized_text) for c in self._chunks]
         self._idf = {}
         if total_docs == 0:
             return
@@ -78,7 +106,6 @@ class RagIndexService:
             self._idf[term] = math.log((1.0 + total_docs) / (1.0 + doc_freq)) + 1.0
 
     def index_document(self, document: StoredDocument) -> int:
-        # Remove any previous chunks for the same document ID to stay idempotent
         self._chunks = [c for c in self._chunks if c.doc_id != document.doc_id]
         new_chunks = self.chunker.chunk_document(document)
         self._chunks.extend(new_chunks)
@@ -93,9 +120,12 @@ class RagIndexService:
         if not self._chunks:
             return []
 
-        q_tokens = self._tokenize(question)
+        q_tokens = self._tokenize(question, expand_synonyms=True)
         if not q_tokens:
             return []
+
+        q_norm_text = self.normalizer.normalize(question, normalize_taa_marbuta=True)
+        q_ngrams = self._char_ngrams(q_norm_text)
 
         q_weights: Dict[str, float] = {
             term: tf * self._idf.get(term, 1.0) for term, tf in q_tokens.items()
@@ -103,28 +133,29 @@ class RagIndexService:
         q_norm = math.sqrt(sum(w * w for w in q_weights.values())) or 1.0
 
         scored: List[RetrievalMatch] = []
-        for chunk, c_tokens in zip(self._chunks, self._chunk_tokens):
+        for chunk, c_tokens, c_ngrams in zip(self._chunks, self._chunk_tokens, self._chunk_ngrams):
             if not c_tokens:
                 continue
             c_weights: Dict[str, float] = {
                 term: tf * self._idf.get(term, 1.0) for term, tf in c_tokens.items()
             }
             c_norm = math.sqrt(sum(w * w for w in c_weights.values())) or 1.0
+            dot = sum(q_weights[t] * c_weights[t] for t in q_weights if t in c_weights)
+            tfidf_score = dot / (q_norm * c_norm)
 
-            dot = sum(
-                q_weights[t] * c_weights[t]
-                for t in q_weights
-                if t in c_weights
-            )
-            score = dot / (q_norm * c_norm)
-            if score > 0.0:
+            ngram_overlap = 0.0
+            if q_ngrams and c_ngrams:
+                ngram_overlap = len(q_ngrams & c_ngrams) / len(q_ngrams)
+
+            combined = (0.85 * tfidf_score) + (0.15 * ngram_overlap)
+            if combined >= 0.08:
                 scored.append(
                     RetrievalMatch(
                         doc_id=chunk.doc_id,
                         title=chunk.title,
                         page_number=chunk.page_number,
                         chunk_index=chunk.chunk_index,
-                        score=round(score, 4),
+                        score=round(combined, 4),
                         excerpt=chunk.raw_text,
                     )
                 )
