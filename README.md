@@ -3,7 +3,7 @@
 [![CI](https://github.com/mushtaqalfaqih/bayan-rag-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mushtaqalfaqih/bayan-rag-api/actions)
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![Starlette](https://img.shields.io/badge/Starlette-ASGI-009688)
-![Tests](https://img.shields.io/badge/Tests-13%20Passed-2ea44f)
+![Tests](https://img.shields.io/badge/Tests-16%20Passed-2ea44f)
 ![Platform](https://img.shields.io/badge/Environment-Android%20%7C%20Termux-3DDC84?logo=android&logoColor=white)
 
 > **Cited Arabic Document Question-Answering API with page-level source citations — engineered iteratively on Android via Termux with `unittest` and GitHub Actions CI.**
@@ -32,6 +32,7 @@ flowchart LR
 - **Cited Retrieval & Grounding Guard:** Returns matching passages with source title, page number, score, and excerpt, or sets `grounded: false` when no relevant passage matches.
 - **Automated Retrieval Evaluation (`RetrievalEvaluator`):** Computes `page_hit_rate`, `title_hit_rate`, and `MRR` on labeled Arabic QA test cases.
 - **Unified JSON Error Contract:** Consistent error responses (`{"error": {"status_code": ..., "detail": ...}}`).
+- **Grounded Answer Synthesis (`AnswerGenerator`):** Formats concise Arabic answers strictly from retrieved passages with primary and supporting page citations, or returns a clear ungrounded response when no match is found.
 
 ---
 
@@ -61,7 +62,13 @@ Hybrid retrieval benchmark across 8 labeled Arabic QA cases and 3 sample documen
 
 ---
 
-## Running Tests & Server
+## Running Benchmark, Tests & Server
+
+```bash
+python -m eval.run_eval --top-k 2 --verbose
+```
+
+---
 
 ```bash
 python -m unittest discover -s tests -v
