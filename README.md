@@ -6,21 +6,21 @@
 ![Tests](https://img.shields.io/badge/Tests-13%20Passed-2ea44f)
 ![Platform](https://img.shields.io/badge/Environment-Android%20%7C%20Termux-3DDC84?logo=android&logoColor=white)
 
-> **Arabic Document Question-Answering API with Retrieval-Augmented Generation (RAG) & Page Citations — engineered iteratively on Android via Termux with `unittest` and GitHub Actions CI.**
+> **Cited Arabic Document Question-Answering API with page-level source citations — engineered iteratively on Android via Termux with `unittest` and GitHub Actions CI.**
 
 ---
 
 ## Overview
 
-**Bayan RAG API** enables uploading Arabic documents (such as regulations, bylaws, and reference texts) and querying them in Arabic so answers are grounded in indexed passages with **document title and page number citations**, while declining to fabricate answers when matching evidence is absent.
+**Bayan RAG API** enables uploading Arabic documents (such as regulations, bylaws, and reference texts) and querying them in Arabic so responses are grounded in indexed passages with **document title and page number citations**, while declining to fabricate answers when matching evidence is absent.
 
 ```mermaid
 flowchart LR
-    Upload["POST /documents"] --> Extract["DocumentExtractor (Pages)"]
-    Extract --> Chunk["TextChunker + ArabicTextNormalizer"]
-    Chunk --> Index["RagIndexService (TF-IDF / Lexical Scoring)"]
-    Ask["POST /ask"] --> Index
-    Index --> Answer["Grounded Answer + Page Citations"]
+    Upload(Upload Document) --> Extract(Extract Pages)
+    Extract --> Chunk(Chunk and Normalize Arabic)
+    Chunk --> Index(TF-IDF Index)
+    Ask(Ask Question) --> Index
+    Index --> Answer(Cited Passage and Page)
 ```
 
 ---
@@ -49,7 +49,15 @@ flowchart LR
 
 ## Retrieval Evaluation
 
-`RetrievalEvaluator` measures retrieval accuracy across `page_hit_rate`, `title_hit_rate`, and `MRR` (`1 / rank` of the first matching page).
+Baseline evaluation run on 4 labeled Arabic QA cases across 2 sample documents (`top_k=2`):
+
+| Metric | Value | Description |
+| :--- | :---: | :--- |
+| **Total Cases** | `4` | Number of labeled evaluation questions |
+| **Top-K** | `2` | Retrieved passages considered per query |
+| **Page Hit Rate** | `0.75` | Share of queries matching expected `(title, page_number)` |
+| **Title Hit Rate** | `0.75` | Share of queries matching expected document `title` |
+| **MRR** | `0.75` | Mean Reciprocal Rank (`1 / rank`) of first matching page |
 
 ---
 
