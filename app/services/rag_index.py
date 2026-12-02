@@ -3,6 +3,8 @@ import math
 import re
 from typing import Dict, List, Set
 
+from app.services.answer_generator import AnswerGenerator
+from app.services.models import RagAnswer, RetrievalMatch
 from app.services.chunker import TextChunk, TextChunker
 from app.services.document_store import StoredDocument
 from app.services.text_normalizer import ArabicTextNormalizer
@@ -18,24 +20,6 @@ _SYNONYM_GROUPS: List[Set[str]] = [
 ]
 
 
-@dataclass
-class RetrievalMatch:
-    doc_id: int
-    title: str
-    page_number: int
-    chunk_index: int
-    score: float
-    excerpt: str
-
-
-@dataclass
-class RagAnswer:
-    question: str
-    answer: str
-    citations: List[RetrievalMatch]
-    grounded: bool
-
-
 class RagIndexService:
     """Hybrid lexical TF-IDF + Arabic prefix/synonym + char n-gram retrieval."""
 
@@ -46,6 +30,7 @@ class RagIndexService:
     ):
         self.normalizer = normalizer or ArabicTextNormalizer()
         self.chunker = chunker or TextChunker(normalizer=self.normalizer)
+        self.generator = AnswerGenerator()
         self._chunks: List[TextChunk] = []
         self._chunk_tokens: List[Dict[str, float]] = []
         self._chunk_ngrams: List[Set[str]] = []
@@ -165,27 +150,11 @@ class RagIndexService:
 
     def answer_question(self, question: str, top_k: int = 3) -> RagAnswer:
         matches = self.retrieve(question=question, top_k=top_k)
-        if not matches:
-            return RagAnswer(
-                question=question.strip(),
-                answer="لم يتم العثور على معلومة كافية في المستندات المرفوعة للإجابة عن هذا السؤال.",
-                citations=[],
-                grounded=False,
-            )
-
-        best = matches[0]
-        summary_lines = [
-            f"بناءً على المستند ({best.title} - صفحة {best.page_number}): {best.excerpt}"
-        ]
-        if len(matches) > 1:
-            extra_refs = "، ".join(
-                f"{m.title} (ص {m.page_number})" for m in matches[1:]
-            )
-            summary_lines.append(f"مراجع إضافية ذات صلة: {extra_refs}.")
-
+        grounded = bool(matches)
+        answer_text = self.generator.generate(question=question, matches=matches)
         return RagAnswer(
             question=question.strip(),
-            answer="\n".join(summary_lines),
+            answer=answer_text,
             citations=matches,
-            grounded=True,
+            grounded=grounded,
         )
