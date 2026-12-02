@@ -49,15 +49,15 @@ flowchart LR
 
 ## Retrieval Evaluation
 
-Baseline evaluation run on 4 labeled Arabic QA cases across 2 sample documents (`top_k=2`):
+Benchmark evaluation across 8 labeled Arabic QA cases and 3 sample documents (`top_k=2`):
 
 | Metric | Value | Description |
 | :--- | :---: | :--- |
-| **Total Cases** | `4` | Number of labeled evaluation questions |
+| **Total Cases** | `8` | Number of labeled evaluation questions |
 | **Top-K** | `2` | Retrieved passages considered per query |
-| **Page Hit Rate** | `0.75` | Share of queries matching expected `(title, page_number)` |
-| **Title Hit Rate** | `0.75` | Share of queries matching expected document `title` |
-| **MRR** | `0.75` | Mean Reciprocal Rank (`1 / rank`) of first matching page |
+| **Page Hit Rate** | `0.8750` | Share of queries matching expected `(title, page_number)` |
+| **Title Hit Rate** | `0.8750` | Share of queries matching expected document `title` |
+| **MRR** | `0.8750` | Mean Reciprocal Rank (`1 / rank`) of first matching page |
 
 ---
 
