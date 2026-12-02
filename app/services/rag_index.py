@@ -42,12 +42,24 @@ class RagIndexService:
         self._chunk_tokens: List[Dict[str, int]] = []
         self._idf: Dict[str, float] = {}
 
+    def _strip_arabic_prefixes(self, token: str) -> str:
+        prefixes = ("وال", "بال", "كال", "فال", "لل", "ال", "و", "ف", "ب", "ك")
+        current = token
+        for p in prefixes:
+            if current.startswith(p) and len(current) - len(p) >= 2:
+                current = current[len(p):]
+                break
+        return current
+
     def _tokenize(self, text: str) -> Dict[str, int]:
         norm = self.normalizer.normalize(text)
         counts: Dict[str, int] = {}
         for tok in _TOKEN_RE.findall(norm):
             if len(tok) > 1:
-                counts[tok] = counts.get(tok, 0) + 1
+                stemmed = self._strip_arabic_prefixes(tok)
+                for term in {tok, stemmed}:
+                    if len(term) > 1:
+                        counts[term] = counts.get(term, 0) + 1
         return counts
 
     def _rebuild_index(self) -> None:
