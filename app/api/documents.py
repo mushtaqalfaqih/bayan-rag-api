@@ -94,7 +94,19 @@ async def ask_question(request):
     )
 
 
+
+async def delete_document(request: Request) -> JSONResponse:
+    doc_id = request.path_params.get('doc_id')
+    if not isinstance(doc_id, int) or doc_id <= 0:
+        return JSONResponse({'detail': 'Invalid document id'}, status_code=400)
+    deleted = document_store.delete_document(doc_id)
+    if not deleted:
+        return JSONResponse({'detail': 'Document not found'}, status_code=404)
+    removed_chunks = rag_index.remove_document(doc_id)
+    return JSONResponse({'deleted': True, 'doc_id': doc_id, 'removed_chunks': removed_chunks}, status_code=200)
+
 routes = [
+    Route('/documents/{doc_id:int}', endpoint=delete_document, methods=['DELETE']),
     Route("/documents", list_documents, methods=["GET"]),
     Route("/documents", create_document, methods=["POST"]),
     Route("/ask", ask_question, methods=["POST"]),

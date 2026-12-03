@@ -36,3 +36,10 @@ class DocumentStore:
 
     def get_document(self, doc_id: int) -> StoredDocument | None:
         return self._documents.get(doc_id)
+
+    def delete_document(self, doc_id: int) -> bool:
+        if hasattr(self, '_documents') and isinstance(self._documents, dict):
+            return self._documents.pop(doc_id, None) is not None
+        if hasattr(self, 'items') and isinstance(self.items, dict):
+            return self.items.pop(doc_id, None) is not None
+        return False

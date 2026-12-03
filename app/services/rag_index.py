@@ -158,3 +158,27 @@ class RagIndexService:
             citations=matches,
             grounded=grounded,
         )
+
+    def remove_document(self, doc_id: int) -> int:
+        before = len(self._chunks)
+        kept_indices = [i for i, c in enumerate(self._chunks) if c.doc_id != doc_id]
+        if len(kept_indices) == before:
+            return 0
+        self._chunks = [self._chunks[i] for i in kept_indices]
+        self._chunk_tokens = [self._chunk_tokens[i] for i in kept_indices]
+        self._chunk_ngrams = [self._chunk_ngrams[i] for i in kept_indices]
+        import math
+        from collections import Counter
+        n_docs = len(self._chunk_tokens)
+        if n_docs == 0:
+            self._idf = {}
+        else:
+            df = Counter()
+            for toks in self._chunk_tokens:
+                for t in set(toks):
+                    df[t] += 1
+            self._idf = {
+                term: math.log((1.0 + n_docs) / (1.0 + count)) + 1.0
+                for term, count in df.items()
+            }
+        return before - len(self._chunks)
