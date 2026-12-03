@@ -4,6 +4,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from app.api.documents import routes as documents_routes
+from app.api.evaluate import routes as evaluate_routes
 from app.api.health import routes as health_routes
 
 
@@ -19,6 +20,7 @@ async def http_exception_handler(request, exc: HTTPException):
 
 
 routes = [
+    *evaluate_routes,
     Route("/", root, methods=["GET"]),
     *health_routes,
     *documents_routes,
