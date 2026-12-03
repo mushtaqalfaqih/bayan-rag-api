@@ -105,7 +105,34 @@ async def delete_document(request: Request) -> JSONResponse:
     removed_chunks = rag_index.remove_document(doc_id)
     return JSONResponse({'deleted': True, 'doc_id': doc_id, 'removed_chunks': removed_chunks}, status_code=200)
 
+
+async def search_documents(request: Request) -> JSONResponse:
+    query = (request.query_params.get('q') or '').strip()
+    if not query:
+        return JSONResponse({'detail': 'Query parameter \'q\' is required'}, status_code=400)
+    raw_limit = request.query_params.get('limit', '5')
+    try:
+        limit = int(raw_limit)
+    except ValueError:
+        return JSONResponse({'detail': 'Query parameter \'limit\' must be an integer'}, status_code=400)
+    if limit <= 0:
+        return JSONResponse({'detail': 'Query parameter \'limit\' must be positive'}, status_code=400)
+    matches = rag_index.retrieve(query, top_k=limit)
+    results = [
+        {
+            'doc_id': m.doc_id,
+            'title': m.title,
+            'page_number': m.page_number,
+            'chunk_index': m.chunk_index,
+            'score': round(m.score, 4),
+            'excerpt': getattr(m, 'excerpt', ''),
+        }
+        for m in matches
+    ]
+    return JSONResponse({'query': query, 'count': len(results), 'results': results}, status_code=200)
+
 routes = [
+    Route('/documents/search', endpoint=search_documents, methods=['GET']),
     Route('/documents/{doc_id:int}', endpoint=delete_document, methods=['DELETE']),
     Route("/documents", list_documents, methods=["GET"]),
     Route("/documents", create_document, methods=["POST"]),
