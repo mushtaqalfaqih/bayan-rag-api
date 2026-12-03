@@ -1,3 +1,4 @@
+from app.services.embeddings import HashingEmbeddingProvider
 from dataclasses import dataclass
 import math
 import re
@@ -36,6 +37,9 @@ class RagIndexService:
         self._chunk_ngrams: List[Set[str]] = []
         self._idf: Dict[str, float] = {}
         self._synonym_map: Dict[str, Set[str]] = self._build_synonym_map()
+        self._embedder = HashingEmbeddingProvider(dim=256)
+        self._semantic_weight = 0.25
+        self._chunk_embeddings = []
 
     @staticmethod
     def _build_synonym_map() -> Dict[str, Set[str]]:
@@ -78,6 +82,11 @@ class RagIndexService:
         total_docs = len(self._chunks)
         self._chunk_tokens = [self._tokenize(c.normalized_text) for c in self._chunks]
         self._chunk_ngrams = [self._char_ngrams(c.normalized_text) for c in self._chunks]
+        if not hasattr(self, '_embedder'):
+            self._embedder = HashingEmbeddingProvider(dim=256)
+        if not hasattr(self, '_semantic_weight'):
+            self._semantic_weight = 0.25
+        self._chunk_embeddings = [self._embedder.embed_text(c.normalized_text) for c in self._chunks]
         self._idf = {}
         if total_docs == 0:
             return
@@ -167,6 +176,7 @@ class RagIndexService:
         self._chunks = [self._chunks[i] for i in kept_indices]
         self._chunk_tokens = [self._chunk_tokens[i] for i in kept_indices]
         self._chunk_ngrams = [self._chunk_ngrams[i] for i in kept_indices]
+        self._chunk_embeddings = [self._chunk_embeddings[i] for i in kept_indices]
         import math
         from collections import Counter
         n_docs = len(self._chunk_tokens)
@@ -182,3 +192,18 @@ class RagIndexService:
                 for term, count in df.items()
             }
         return before - len(self._chunks)
+
+    def _sync_embeddings(self) -> None:
+        if not hasattr(self, '_embedder'):
+            self._embedder = HashingEmbeddingProvider(dim=256)
+        if not hasattr(self, '_semantic_weight'):
+            self._semantic_weight = 0.25
+        if not hasattr(self, '_chunk_embeddings'):
+            self._chunk_embeddings = []
+        target_len = len(self._chunks)
+        if len(self._chunk_embeddings) > target_len:
+            self._chunk_embeddings = self._chunk_embeddings[:target_len]
+        while len(self._chunk_embeddings) < target_len:
+            c = self._chunks[len(self._chunk_embeddings)]
+            txt = getattr(c, 'normalized_text', None) or getattr(c, 'raw_text', '') or getattr(c, 'text', '')
+            self._chunk_embeddings.append(self._embedder.embed_text(txt))

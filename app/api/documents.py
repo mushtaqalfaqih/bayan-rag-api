@@ -103,6 +103,7 @@ async def delete_document(request: Request) -> JSONResponse:
     if not deleted:
         return JSONResponse({'detail': 'Document not found'}, status_code=404)
     removed_chunks = rag_index.remove_document(doc_id)
+    rag_index._sync_embeddings()
     return JSONResponse({'deleted': True, 'doc_id': doc_id, 'removed_chunks': removed_chunks}, status_code=200)
 
 
