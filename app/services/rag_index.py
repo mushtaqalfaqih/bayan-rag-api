@@ -127,7 +127,8 @@ class RagIndexService:
         q_norm = math.sqrt(sum(w * w for w in q_weights.values())) or 1.0
 
         scored: List[RetrievalMatch] = []
-        for chunk, c_tokens, c_ngrams in zip(self._chunks, self._chunk_tokens, self._chunk_ngrams):
+        q_vec = self._embedder.embed_text(question) if getattr(self, '_chunk_embeddings', None) else []
+        for idx, (chunk, c_tokens, c_ngrams) in enumerate(zip(self._chunks, self._chunk_tokens, self._chunk_ngrams)):
             if not c_tokens:
                 continue
             c_weights: Dict[str, float] = {
@@ -136,6 +137,8 @@ class RagIndexService:
             c_norm = math.sqrt(sum(w * w for w in c_weights.values())) or 1.0
             dot = sum(q_weights[t] * c_weights[t] for t in q_weights if t in c_weights)
             tfidf_score = dot / (q_norm * c_norm)
+            if q_vec and idx < len(self._chunk_embeddings):
+                tfidf_score += getattr(self, '_semantic_weight', 0.25) * self._embedder.cosine_similarity(q_vec, self._chunk_embeddings[idx])
 
             ngram_overlap = 0.0
             if q_ngrams and c_ngrams:
