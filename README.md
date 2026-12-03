@@ -3,7 +3,7 @@
 [![CI](https://github.com/mushtaqalfaqih/bayan-rag-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mushtaqalfaqih/bayan-rag-api/actions)
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![Starlette](https://img.shields.io/badge/Starlette-ASGI-009688)
-![Tests](https://img.shields.io/badge/Tests-16%20Passed-2ea44f)
+![Tests](https://img.shields.io/badge/Tests-19%20Passed-2ea44f)
 ![Platform](https://img.shields.io/badge/Environment-Android%20%7C%20Termux-3DDC84?logo=android&logoColor=white)
 
 > **Cited Arabic Document Question-Answering API with page-level source citations — engineered iteratively on Android via Termux with `unittest` and GitHub Actions CI.**
