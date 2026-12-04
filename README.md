@@ -1,4 +1,10 @@
+<div align="center">
+
 # Bayan RAG API
+
+**Cited Arabic document question answering, with page-level source citations.**
+
+Engineered iteratively on Android via Termux, with `unittest` and GitHub Actions CI.
 
 [![CI](https://github.com/mushtaqalfaqih/bayan-rag-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mushtaqalfaqih/bayan-rag-api/actions)
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
@@ -6,19 +12,35 @@
 ![Tests](https://img.shields.io/badge/Tests-69%20Passed-2ea44f)
 ![Platform](https://img.shields.io/badge/Environment-Android%20%7C%20Termux-3DDC84?logo=android&logoColor=white)
 
-> **Cited Arabic Document Question-Answering API with page-level source citations — engineered iteratively on Android via Termux with `unittest` and GitHub Actions CI.**
+</div>
+
+---
+
+## Table of Contents
+
+- [Overview](#overview)
+- [Key Features](#key-features)
+- [Quick Start](#quick-start)
+- [Web UI](#web-ui)
+- [API Reference](#api-reference)
+- [Configuration & Persistent Storage](#configuration--persistent-storage)
+- [How Retrieval Works](#how-retrieval-works)
+- [Retrieval Evaluation](#retrieval-evaluation)
+- [Testing](#testing)
+- [Project Structure](#project-structure)
+- [Known Limitations](#known-limitations)
 
 ---
 
 ## Overview
 
-**Bayan RAG API** enables uploading Arabic documents (such as regulations, bylaws, and reference texts) and querying them in Arabic so responses are grounded in indexed passages with **document title and page number citations**, while declining to fabricate answers when matching evidence is absent.
+**Bayan RAG API** lets you upload Arabic documents (regulations, bylaws, reference texts) and query them in Arabic. Every answer is grounded in indexed passages and cited with the **document title and page number**. When no matching evidence exists, the API declines to answer instead of fabricating one.
 
 ```mermaid
 flowchart LR
     Upload(Upload Document) --> Extract(Extract Pages)
     Extract --> Chunk(Chunk and Normalize Arabic)
-    Chunk --> Index(TF-IDF Index)
+    Chunk --> Index(Hybrid Index)
     Ask(Ask Question) --> Index
     Index --> Answer(Cited Passage and Page)
 ```
@@ -27,17 +49,84 @@ flowchart LR
 
 ## Key Features
 
-- **Page-Aware Document Ingestion:** Extracts text by page (`\f` boundaries) and indexes chunks with `doc_id`, `title`, `page_number`, and `chunk_index`.
-- **Arabic Text Normalization:** Strips diacritics, unifies Alef/Hamza (`أ`, `إ`, `آ` -> `ا`) and Alef Maksura (`ى` -> `ي`), and cleans whitespace.
-- **Cited Retrieval & Grounding Guard:** Returns matching passages with source title, page number, score, and excerpt, or sets `grounded: false` when no relevant passage matches.
-- **Automated Retrieval Evaluation (`RetrievalEvaluator`):** Computes `page_hit_rate`, `title_hit_rate`, and `MRR` on labeled Arabic QA test cases.
-- **Unified JSON Error Contract:** Consistent error responses (`{"error": {"status_code": ..., "detail": ...}}`).
-- **Grounded Answer Synthesis (`AnswerGenerator`):** Formats concise Arabic answers strictly from retrieved passages with primary and supporting page citations, or returns a clear ungrounded response when no match is found.
-- **Optional Persistent State:** Set `BAYAN_STATE_PATH` to save documents to an atomically written JSON file and reload them on startup with original `doc_id` and page numbers.
+- **Page-aware ingestion:** extracts text by page (`\f` boundaries) and indexes chunks with `doc_id`, `title`, `page_number`, and `chunk_index`.
+- **Arabic text normalization:** strips diacritics, unifies Alef/Hamza (`أ`, `إ`, `آ` → `ا`) and Alef Maksura (`ى` → `ي`), and cleans whitespace.
+- **Cited retrieval with a grounding guard:** returns matching passages with source title, page number, score, and excerpt, or sets `grounded: false` when no relevant passage matches.
+- **Grounded answer synthesis (`AnswerGenerator`):** composes concise Arabic answers strictly from retrieved passages, with primary and supporting page citations, or a clear ungrounded response when nothing matches.
+- **Automated retrieval evaluation (`RetrievalEvaluator`):** computes `page_hit_rate`, `title_hit_rate`, and `MRR` on labeled Arabic QA cases.
+- **Unified JSON error contract:** consistent error responses (`{"error": {"status_code": ..., "detail": ...}}`).
+- **Optional persistent state:** set `BAYAN_STATE_PATH` to save documents to an atomically written JSON file and reload them on startup with original `doc_id` and page numbers.
+- **Built-in web UI:** a single static page for uploading, asking, and searching from a phone browser.
 
 ---
 
-## API Endpoints
+## Quick Start
+
+```bash
+# 1. Clone
+git clone https://github.com/mushtaqalfaqih/bayan-rag-api.git
+cd bayan-rag-api
+
+# 2. Install dependencies (Starlette and Uvicorn at minimum)
+pip install starlette uvicorn
+
+# 3. Run the server
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+Upload a document and ask a question:
+
+```bash
+curl -X POST http://127.0.0.1:8000/documents \
+  -H "Content-Type: application/json" \
+  -d '{"title": "Example", "content": "الابتزاز الإلكتروني جريمة يعاقب عليها القانون."}'
+
+curl -X POST http://127.0.0.1:8000/ask \
+  -H "Content-Type: application/json" \
+  -d '{"question": "ما عقوبة الابتزاز الإلكتروني؟", "top_k": 3}'
+```
+
+The `/ask` response has this shape:
+
+```json
+{
+  "question": "...",
+  "answer": "...",
+  "grounded": true,
+  "citations": [
+    {
+      "doc_id": 1,
+      "title": "Example",
+      "page_number": 1,
+      "chunk_index": 0,
+      "score": 0.6263,
+      "excerpt": "..."
+    }
+  ]
+}
+```
+
+---
+
+## Web UI
+
+Start the server and open `/ui` in any browser, for example Chrome on the same phone:
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+# then open http://127.0.0.1:8000/ui
+```
+
+- Upload a document (title and text, or a `.txt` file), then list and delete documents.
+- Ask a question and see the grounded answer with citations (title, page number, score, excerpt).
+- Search chunks directly to understand why a question matched or failed.
+- The page is a single static file (`app/static/index.html`) served by the API, with no build step.
+
+> The API has no authentication. Keep the server bound to `127.0.0.1` unless you add access control.
+
+---
+
+## API Reference
 
 | Method | Endpoint | Description | Status |
 | :--- | :--- | :--- | :---: |
@@ -46,12 +135,43 @@ flowchart LR
 | `GET` | `/ui` | Mobile-friendly web page to upload, ask, and search | `200` |
 | `POST` | `/documents` | Upload a document (`title`, `content`) and index its chunks | `201` / `400` |
 | `GET` | `/documents` | List indexed documents and page counts | `200` |
-| `POST` | `/ask` | Ask a question (`question`, optional `top_k`) and get grounded answer + citations | `200` / `400` |
-| `POST` | `/evaluate` | Evaluate retrieval accuracy (`page_hit_rate`, `title_hit_rate`, `mrr`) across labeled cases | `200` / `400` |
 | `DELETE` | `/documents/{doc_id}` | Delete a document and remove its indexed chunks | `200` / `400` / `404` |
-| `GET` | `/documents/search` | Search indexed chunks by query string (`q` and optional `limit`) with page numbers and excerpts | `200` / `400` |
+| `GET` | `/documents/search` | Search indexed chunks (`q`, optional `limit`) with page numbers and excerpts | `200` / `400` |
+| `POST` | `/ask` | Ask a question (`question`, optional `top_k`) and get a grounded answer with citations | `200` / `400` |
+| `POST` | `/evaluate` | Evaluate retrieval accuracy (`page_hit_rate`, `title_hit_rate`, `mrr`) across labeled cases | `200` / `400` |
 | `GET` | `/documents/export` | Export all documents as JSON (`title` and `pages` with original page numbers) | `200` |
 | `POST` | `/documents/import` | Import exported documents (`documents`, optional boolean `replace`); validates everything first and rebuilds the index once | `201` / `400` |
+
+---
+
+## Configuration & Persistent Storage
+
+| Variable | Default | Description |
+| :--- | :--- | :--- |
+| `BAYAN_STATE_PATH` | *(unset)* | Path of the JSON state file. When unset, documents live in memory only. |
+
+By default documents are lost on restart. Set `BAYAN_STATE_PATH` to keep them:
+
+```bash
+BAYAN_STATE_PATH=state.json uvicorn app.main:app --host 127.0.0.1 --port 8000
+```
+
+- State is written atomically after every upload, delete, and import, and loaded on startup with original `doc_id` values and page numbers.
+- If the state file is invalid, it is moved to `<path>.corrupt-<timestamp>` and the server starts empty instead of crashing.
+- `GET /documents/export` and `POST /documents/import` move the same JSON format between instances.
+
+---
+
+## How Retrieval Works
+
+Retrieval is a **hybrid lexical pipeline** combined with lightweight embeddings:
+
+- **TF-IDF cosine similarity** over normalized Arabic tokens, with Arabic prefix stripping.
+- **Synonym expansion** on the query side (curated groups, normalized spelling).
+- **Character n-gram overlap** for robustness to spelling variation and short queries.
+- **Deterministic hashing embeddings (`HashingEmbeddingProvider`)** with cosine similarity, weighted by `_semantic_weight`.
+- **Index synchronization:** `RagIndexService._rebuild_index` keeps `_chunk_embeddings` aligned with `_chunks` across uploads, reindexing, and deletion.
+- **Grounding guard:** passages scoring below the relevance threshold are dropped, so unrelated questions return `grounded: false`.
 
 ---
 
@@ -63,13 +183,11 @@ Hybrid retrieval benchmark across 8 labeled Arabic QA cases and 3 sample documen
 | :--- | :---: | :--- |
 | **Total Cases** | `8` | Number of labeled evaluation questions |
 | **Top-K** | `2` | Retrieved passages considered per query |
-| **Page Hit Rate** | `1.0000` | Share of queries matching expected `(title, page_number)` |
-| **Title Hit Rate** | `1.0000` | Share of queries matching expected document `title` |
-| **MRR** | `1.0000` | Mean Reciprocal Rank (`1 / rank`) of first matching page |
+| **Page Hit Rate** | `1.0000` | Share of queries matching the expected `(title, page_number)` |
+| **Title Hit Rate** | `1.0000` | Share of queries matching the expected document `title` |
+| **MRR** | `1.0000` | Mean Reciprocal Rank (`1 / rank`) of the first matching page |
 
----
-
-## Running Benchmark, Tests & Server
+Run the benchmark:
 
 ```bash
 python -m eval.run_eval --top-k 2 --verbose
@@ -77,39 +195,37 @@ python -m eval.run_eval --top-k 2 --verbose
 
 ---
 
+## Testing
+
 ```bash
 python -m unittest discover -s tests -v
-uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-### Web UI
+The suite covers ingestion, retrieval, synonyms, persistence (including corrupt-state recovery), invalid input handling, the evaluation endpoint, and the web UI route.
 
-Start the server and open `/ui` in any browser (for example Chrome on the same phone):
+---
 
-```bash
-uvicorn app.main:app --host 127.0.0.1 --port 8000
-# then open http://127.0.0.1:8000/ui
+## Project Structure
+
+```text
+app/
+├── main.py              # App assembly, lifespan (state loading), /ui route
+├── api/
+│   ├── documents.py     # Document, search, ask, export/import routes
+│   ├── evaluate.py      # /evaluate route
+│   └── health.py        # /health route
+├── services/            # Normalizer, chunker, extractor, store, index,
+│                        # embeddings, persistence, answer generator
+└── static/
+    └── index.html       # Single-file web UI
+eval/                    # Retrieval benchmark
+tests/                   # unittest suite
 ```
 
-- Upload a document (title and text, or a `.txt` file), list and delete documents.
-- Ask a question and see the grounded answer with citations (title, page number, score, excerpt).
-- Search chunks directly to understand why a question matched or failed.
-- The page is a single static file (`app/static/index.html`) served by the API, with no build step.
+---
 
-### Persistent Storage
+## Known Limitations
 
-By default documents live in memory only. Set `BAYAN_STATE_PATH` to keep them across restarts:
-
-```bash
-BAYAN_STATE_PATH=state.json uvicorn app.main:app --host 127.0.0.1 --port 8000
-```
-
-- State is written atomically after every upload, delete, and import, and loaded on startup with original `doc_id` values and page numbers.
-- If the state file is invalid, it is moved to `<path>.corrupt-<timestamp>` and the server starts empty instead of crashing.
-- `GET /documents/export` and `POST /documents/import` move the same JSON format between instances.
-
-### Embeddings
-
-- **Deterministic Hashing Embeddings (`HashingEmbeddingProvider`)**: Lightweight character/token hashing embeddings with cosine similarity and normalized Arabic text handling.
-- **Index Embedding Synchronization**: `RagIndexService._rebuild_index` keeps `_chunk_embeddings` aligned with `_chunks` across uploads, reindexing, and document deletion.
-- **Semantic Weight Scoring**: `RagIndexService.retrieve` applies cosine similarity from `HashingEmbeddingProvider` weighted by `_semantic_weight` alongside lexical and n-gram signals.
+- Retrieval is primarily **lexical**. Hashing embeddings add character-level similarity, not true semantic understanding, so synonyms outside the curated groups may be missed.
+- Persistence uses a **single JSON file**, which suits personal and small-scale use rather than large corpora or multiple concurrent processes.
+- The API has **no authentication**; run it locally or behind your own access control.
