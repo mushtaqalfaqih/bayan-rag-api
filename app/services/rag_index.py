@@ -86,8 +86,6 @@ class RagIndexService:
         self._chunk_ngrams = [self._char_ngrams(c.normalized_text) for c in self._chunks]
         if not hasattr(self, '_embedder'):
             self._embedder = HashingEmbeddingProvider(dim=256)
-        if not hasattr(self, '_semantic_weight'):
-            self._semantic_weight = 0.25
         self._chunk_embeddings = [self._embedder.embed_text(c.normalized_text) for c in self._chunks]
         self._idf = {}
         if total_docs == 0:
@@ -140,7 +138,7 @@ class RagIndexService:
         q_norm = math.sqrt(sum(w * w for w in q_weights.values())) or 1.0
 
         scored: List[RetrievalMatch] = []
-        q_vec = self._embedder.embed_text(question) if getattr(self, '_chunk_embeddings', None) else []
+        q_vec = self._embedder.embed_text(question) if self._chunk_embeddings else []
         for idx, (chunk, c_tokens, c_ngrams) in enumerate(zip(self._chunks, self._chunk_tokens, self._chunk_ngrams)):
             if not c_tokens:
                 continue
@@ -151,7 +149,7 @@ class RagIndexService:
             dot = sum(q_weights[t] * c_weights[t] for t in q_weights if t in c_weights)
             tfidf_score = dot / (q_norm * c_norm)
             if q_vec and idx < len(self._chunk_embeddings):
-                tfidf_score += getattr(self, '_semantic_weight', 0.25) * self._embedder.cosine_similarity(q_vec, self._chunk_embeddings[idx])
+                tfidf_score += self._semantic_weight * self._embedder.cosine_similarity(q_vec, self._chunk_embeddings[idx])
 
             ngram_overlap = 0.0
             if q_ngrams and c_ngrams:
@@ -212,10 +210,6 @@ class RagIndexService:
     def _sync_embeddings(self) -> None:
         if not hasattr(self, '_embedder'):
             self._embedder = HashingEmbeddingProvider(dim=256)
-        if not hasattr(self, '_semantic_weight'):
-            self._semantic_weight = 0.25
-        if not hasattr(self, '_chunk_embeddings'):
-            self._chunk_embeddings = []
         target_len = len(self._chunks)
         if len(self._chunk_embeddings) > target_len:
             self._chunk_embeddings = self._chunk_embeddings[:target_len]
