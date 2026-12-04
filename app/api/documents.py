@@ -1,5 +1,7 @@
 import json
+import logging
 import os
+import time
 
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
@@ -12,6 +14,9 @@ from app.services.rag_index import RagIndexService
 
 document_store = DocumentStore()
 rag_index = RagIndexService()
+
+
+logger = logging.getLogger(__name__)
 
 
 def _persistence():
@@ -29,7 +34,13 @@ def load_state() -> int:
     persistence = _persistence()
     if persistence is None:
         return 0
-    created = persistence.load(document_store)
+    try:
+        created = persistence.load(document_store)
+    except ValueError:
+        backup = f"{persistence.path}.corrupt-{int(time.time())}"
+        os.replace(persistence.path, backup)
+        logger.warning("State file is invalid; moved to %s and starting empty", backup)
+        return 0
     if created:
         rag_index.index_documents(created)
     return len(created)
