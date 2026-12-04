@@ -133,7 +133,46 @@ async def search_documents(request: Request) -> JSONResponse:
     ]
     return JSONResponse({'query': query, 'count': len(results), 'results': results}, status_code=200)
 
+async def export_documents_state(request: Request) -> JSONResponse:
+    documents = document_store.export_state()
+    return JSONResponse({"documents": documents, "count": len(documents)})
+
+
+async def import_documents_state(request: Request) -> JSONResponse:
+    try:
+        payload = await request.json()
+    except json.JSONDecodeError as exc:
+        raise HTTPException(status_code=400, detail="Invalid JSON payload") from exc
+
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="Request body must be a JSON object")
+
+    replace = payload.get("replace", False)
+    if not isinstance(replace, bool):
+        raise HTTPException(status_code=400, detail="'replace' must be a boolean")
+
+    try:
+        created = document_store.import_state(payload.get("documents"), replace=replace)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    if replace:
+        rag_index._chunks = []
+    chunks_count = rag_index.index_documents(created)
+
+    return JSONResponse(
+        {
+            "imported": len(created),
+            "chunks_count": chunks_count,
+            "total_documents": len(document_store.list_documents()),
+        },
+        status_code=201,
+    )
+
+
 routes = [
+    Route("/documents/export", export_documents_state, methods=["GET"]),
+    Route("/documents/import", import_documents_state, methods=["POST"]),
     Route('/documents/search', endpoint=search_documents, methods=['GET']),
     Route('/documents/{doc_id:int}', endpoint=delete_document, methods=['DELETE']),
     Route("/documents", list_documents, methods=["GET"]),
