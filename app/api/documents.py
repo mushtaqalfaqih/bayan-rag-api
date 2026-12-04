@@ -1,4 +1,5 @@
 import json
+import os
 
 from starlette.exceptions import HTTPException
 from starlette.requests import Request
@@ -6,10 +7,32 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from app.services.document_store import DocumentStore
+from app.services.persistence import JsonStatePersistence
 from app.services.rag_index import RagIndexService
 
 document_store = DocumentStore()
 rag_index = RagIndexService()
+
+
+def _persistence():
+    path = os.environ.get("BAYAN_STATE_PATH")
+    return JsonStatePersistence(path) if path else None
+
+
+def persist_state() -> None:
+    persistence = _persistence()
+    if persistence is not None:
+        persistence.save(document_store)
+
+
+def load_state() -> int:
+    persistence = _persistence()
+    if persistence is None:
+        return 0
+    created = persistence.load(document_store)
+    if created:
+        rag_index.index_documents(created)
+    return len(created)
 
 
 async def create_document(request):
@@ -29,6 +52,8 @@ async def create_document(request):
         chunks_count = rag_index.index_document(doc)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    persist_state()
 
     return JSONResponse(
         {
@@ -105,6 +130,7 @@ async def delete_document(request: Request) -> JSONResponse:
         return JSONResponse({'detail': 'Document not found'}, status_code=404)
     removed_chunks = rag_index.remove_document(doc_id)
     rag_index._sync_embeddings()
+    persist_state()
     return JSONResponse({'deleted': True, 'doc_id': doc_id, 'removed_chunks': removed_chunks}, status_code=200)
 
 
@@ -159,6 +185,8 @@ async def import_documents_state(request: Request) -> JSONResponse:
     if replace:
         rag_index._chunks = []
     chunks_count = rag_index.index_documents(created)
+
+    persist_state()
 
     return JSONResponse(
         {
