@@ -47,6 +47,7 @@ class DocumentStore:
     def export_state(self) -> List[dict]:
         return [
             {
+                "doc_id": doc.doc_id,
                 "title": doc.title,
                 "pages": [
                     {"page_number": p.page_number, "text": p.text}
@@ -81,16 +82,26 @@ class DocumentStore:
                 if not isinstance(text, str) or not text.strip():
                     raise ValueError(f"Document #{position} has an empty page text")
                 pages.append(ExtractedPage(page_number=number, text=text.strip()))
-            validated.append((title.strip(), pages))
+            validated.append((title.strip(), pages, item.get("doc_id")))
+
+        keep_ids = False
+        if replace and any(entry[2] is not None for entry in validated):
+            ids = [entry[2] for entry in validated]
+            if any(not isinstance(i, int) or isinstance(i, bool) or i <= 0 for i in ids):
+                raise ValueError("Every document must have a positive integer 'doc_id'")
+            if len(set(ids)) != len(ids):
+                raise ValueError("Duplicate 'doc_id' values")
+            keep_ids = True
 
         if replace:
             self._documents.clear()
             self._next_id = 1
 
         created = []
-        for title, pages in validated:
-            doc = StoredDocument(doc_id=self._next_id, title=title, pages=pages)
-            self._documents[self._next_id] = doc
-            self._next_id += 1
+        for title, pages, original_id in validated:
+            doc_id = original_id if keep_ids else self._next_id
+            doc = StoredDocument(doc_id=doc_id, title=title, pages=pages)
+            self._documents[doc_id] = doc
+            self._next_id = max(self._next_id, doc_id + 1)
             created.append(doc)
         return created
