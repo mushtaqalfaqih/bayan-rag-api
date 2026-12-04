@@ -3,7 +3,7 @@
 [![CI](https://github.com/mushtaqalfaqih/bayan-rag-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mushtaqalfaqih/bayan-rag-api/actions)
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![Starlette](https://img.shields.io/badge/Starlette-ASGI-009688)
-![Tests](https://img.shields.io/badge/Tests-68%20Passed-2ea44f)
+![Tests](https://img.shields.io/badge/Tests-69%20Passed-2ea44f)
 ![Platform](https://img.shields.io/badge/Environment-Android%20%7C%20Termux-3DDC84?logo=android&logoColor=white)
 
 > **Cited Arabic Document Question-Answering API with page-level source citations — engineered iteratively on Android via Termux with `unittest` and GitHub Actions CI.**
@@ -43,6 +43,7 @@ flowchart LR
 | :--- | :--- | :--- | :---: |
 | `GET` | `/` | Root service metadata | `200` |
 | `GET` | `/health` | Health probe (`{"status": "ok"}`) | `200` |
+| `GET` | `/ui` | Mobile-friendly web page to upload, ask, and search | `200` |
 | `POST` | `/documents` | Upload a document (`title`, `content`) and index its chunks | `201` / `400` |
 | `GET` | `/documents` | List indexed documents and page counts | `200` |
 | `POST` | `/ask` | Ask a question (`question`, optional `top_k`) and get grounded answer + citations | `200` / `400` |
@@ -80,6 +81,20 @@ python -m eval.run_eval --top-k 2 --verbose
 python -m unittest discover -s tests -v
 uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
+
+### Web UI
+
+Start the server and open `/ui` in any browser (for example Chrome on the same phone):
+
+```bash
+uvicorn app.main:app --host 127.0.0.1 --port 8000
+# then open http://127.0.0.1:8000/ui
+```
+
+- Upload a document (title and text, or a `.txt` file), list and delete documents.
+- Ask a question and see the grounded answer with citations (title, page number, score, excerpt).
+- Search chunks directly to understand why a question matched or failed.
+- The page is a single static file (`app/static/index.html`) served by the API, with no build step.
 
 ### Persistent Storage
 
