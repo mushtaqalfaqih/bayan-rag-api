@@ -43,3 +43,54 @@ class DocumentStore:
         if hasattr(self, 'items') and isinstance(self.items, dict):
             return self.items.pop(doc_id, None) is not None
         return False
+
+    def export_state(self) -> List[dict]:
+        return [
+            {
+                "title": doc.title,
+                "pages": [
+                    {"page_number": p.page_number, "text": p.text}
+                    for p in doc.pages
+                ],
+            }
+            for doc in self._documents.values()
+        ]
+
+    def import_state(self, items: List[dict], replace: bool = False) -> List[StoredDocument]:
+        if not isinstance(items, list):
+            raise ValueError("'documents' must be a list")
+
+        validated = []
+        for position, item in enumerate(items, start=1):
+            if not isinstance(item, dict):
+                raise ValueError(f"Document #{position} must be an object")
+            title = item.get("title")
+            if not isinstance(title, str) or not title.strip():
+                raise ValueError(f"Document #{position} has an invalid title")
+            raw_pages = item.get("pages")
+            if not isinstance(raw_pages, list) or not raw_pages:
+                raise ValueError(f"Document #{position} must have a non-empty 'pages' list")
+            pages = []
+            for page in raw_pages:
+                if not isinstance(page, dict):
+                    raise ValueError(f"Document #{position} has an invalid page")
+                number = page.get("page_number")
+                text = page.get("text")
+                if not isinstance(number, int) or isinstance(number, bool) or number <= 0:
+                    raise ValueError(f"Document #{position} has an invalid page number")
+                if not isinstance(text, str) or not text.strip():
+                    raise ValueError(f"Document #{position} has an empty page text")
+                pages.append(ExtractedPage(page_number=number, text=text.strip()))
+            validated.append((title.strip(), pages))
+
+        if replace:
+            self._documents.clear()
+            self._next_id = 1
+
+        created = []
+        for title, pages in validated:
+            doc = StoredDocument(doc_id=self._next_id, title=title, pages=pages)
+            self._documents[self._next_id] = doc
+            self._next_id += 1
+            created.append(doc)
+        return created
