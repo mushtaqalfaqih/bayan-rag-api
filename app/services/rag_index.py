@@ -106,6 +106,17 @@ class RagIndexService:
         self._rebuild_index()
         return len(new_chunks)
 
+    def index_documents(self, documents: List[StoredDocument]) -> int:
+        incoming_ids = {d.doc_id for d in documents}
+        self._chunks = [c for c in self._chunks if c.doc_id not in incoming_ids]
+        added = 0
+        for document in documents:
+            new_chunks = self.chunker.chunk_document(document)
+            self._chunks.extend(new_chunks)
+            added += len(new_chunks)
+        self._rebuild_index()
+        return added
+
     def retrieve(self, question: str, top_k: int = 3) -> List[RetrievalMatch]:
         if not isinstance(question, str) or not question.strip():
             raise ValueError("Question cannot be empty")
