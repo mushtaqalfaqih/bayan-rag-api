@@ -9,6 +9,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Route
 
 from app.services.document_store import DocumentStore
+from app.services.pdf_reader import extract_pdf_text
 from app.services.persistence import JsonStatePersistence
 from app.services.rag_index import RagIndexService
 
@@ -59,6 +60,34 @@ async def create_document(request):
     content = payload.get("content")
 
     try:
+        doc = document_store.add_document(title=title, content=content)
+        chunks_count = rag_index.index_document(doc)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    persist_state()
+
+    return JSONResponse(
+        {
+            "id": doc.doc_id,
+            "title": doc.title,
+            "pages_count": len(doc.pages),
+            "chunks_count": chunks_count,
+        },
+        status_code=201,
+    )
+
+
+MAX_PDF_BYTES = 20 * 1024 * 1024
+
+
+async def create_document_from_pdf(request):
+    title = request.query_params.get("title", "").strip()
+    data = await request.body()
+    if len(data) > MAX_PDF_BYTES:
+        raise HTTPException(status_code=413, detail="PDF file is too large")
+    try:
+        content = extract_pdf_text(data)
         doc = document_store.add_document(title=title, content=content)
         chunks_count = rag_index.index_document(doc)
     except ValueError as exc:
@@ -214,6 +243,7 @@ routes = [
     Route("/documents/import", import_documents_state, methods=["POST"]),
     Route('/documents/search', endpoint=search_documents, methods=['GET']),
     Route('/documents/{doc_id:int}', endpoint=delete_document, methods=['DELETE']),
+    Route("/documents/pdf", create_document_from_pdf, methods=["POST"]),
     Route("/documents", list_documents, methods=["GET"]),
     Route("/documents", create_document, methods=["POST"]),
     Route("/ask", ask_question, methods=["POST"]),

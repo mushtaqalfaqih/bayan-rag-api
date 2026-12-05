@@ -29,7 +29,7 @@ button.del{background:#b3261e;width:auto;padding:4px 10px}
 <h2>رفع مستند</h2>
 <input id="title" placeholder="العنوان">
 <textarea id="content" placeholder="النص (افصل الصفحات بـ \f أو الصق نصًا عاديًا)"></textarea>
-<input id="file" type="file" accept=".txt,text/plain">
+<input id="file" type="file" accept=".txt,text/plain,.pdf,application/pdf">
 <button id="upload">رفع</button>
 </section>
 <section>
@@ -66,11 +66,21 @@ async function loadDocs(){
 }
 $('file').onchange=async e=>{
   const f=e.target.files[0];if(!f)return;
-  $('content').value=await f.text();
+  if(/\.pdf$/i.test(f.name)){$('content').value='';$('content').placeholder='ملف PDF: '+f.name;}
+  else $('content').value=await f.text();
   if(!$('title').value)$('title').value=f.name.replace(/\.[^.]+$/,'');
 };
 $('upload').onclick=async()=>{
   say('');
+  const pf=$('file').files[0];
+  if(pf&&/\.pdf$/i.test(pf.name)){
+    try{
+      const t=$('title').value||pf.name.replace(/\.[^.]+$/,'');
+      await api('/documents/pdf?title='+encodeURIComponent(t),{method:'POST',headers:{'Content-Type':'application/pdf'},body:pf});
+      $('title').value='';$('file').value='';$('content').placeholder='';await loadDocs();say('تم رفع الملف',true);
+    }catch(e){say(e.message)}
+    return;
+  }
   try{
     await api('/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:$('title').value,content:$('content').value})});
     $('title').value='';$('content').value='';await loadDocs();say('تم الرفع',true);
