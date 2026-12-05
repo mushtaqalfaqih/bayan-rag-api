@@ -19,6 +19,7 @@ button.del{background:#b3261e;width:auto;padding:4px 10px}
 .ans{background:#eef;padding:8px;border-radius:8px;margin:6px 0}
 .cit{border-top:1px solid #eee;padding:6px 0;font-size:14px}
 .meta{color:#666;font-size:12px}
+.ans,.cit{overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -76,11 +77,12 @@ $('upload').onclick=async()=>{
   }catch(e){say(e.message)}
 };
 
+const clean=t=>(t||'').replace(/[=\-_~*]{4,}/g,' ').replace(/\s+/g,' ').trim();
 function card(c){
   const d=document.createElement('div');d.className='cit';
   const m=document.createElement('div');m.className='meta';
   m.textContent=(c.title||'')+' - صفحة '+(c.page_number??'?')+' - درجة '+(c.score??'?');
-  const t=document.createElement('div');t.textContent=c.excerpt||'';
+  const t=document.createElement('div');t.textContent=clean(c.excerpt);
   d.append(m,t);return d;
 }
 function show(items,head){
@@ -94,7 +96,7 @@ $('ask').onclick=async()=>{
   try{
     const d=await api('/ask',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({question:$('q').value})});
     const a=document.createElement('div');a.className='ans';
-    a.textContent=(d.grounded?'':'(غير مدعومة بالمستندات) ')+d.answer;
+    a.textContent=(d.grounded?'':'(غير مدعومة بالمستندات) ')+clean(d.answer);
     show(d.citations||[],a);
   }catch(e){say(e.message)}
 };
