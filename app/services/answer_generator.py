@@ -43,12 +43,25 @@ class AnswerGenerator:
             picked.append(unit)
         return match, "\n".join(picked)
 
+    def _comparison_sides(self, question):
+        """Return the two compared terms of a "difference between" question."""
+        found = re.search(r"(?:فرق|قارن|مقارنة|المقارنة)\s+(?:ما\s+)?بين\s+(.+?)\s+و(?:بين\s+)?\s*(.+?)[\s؟?.]*$", question)
+        if not found:
+            return None
+        first, second = found.group(1), found.group(2)
+        if len(second.split()) == 1 and len(first.split()) > 1:
+            second = f"{first.split()[0]} {second}"
+        return first, second
+
     def generate(self, question: str, matches: List[RetrievalMatch], tokenize=None) -> str:
         cleaned_q = question.strip()
         if not matches:
             return self.UNGROUNDED_MESSAGE
 
-        primary, body = self._focus(question, matches, tokenize)
+        sides = self._comparison_sides(question) or [question]
+        focused = [self._focus(side, matches, tokenize) for side in sides]
+        primary = focused[0][0]
+        body = "\n".join(dict.fromkeys(text for _, text in focused))
         lines = [
             f"بناءً على ({primary.title} — ص {primary.page_number}): {body}"
         ]
