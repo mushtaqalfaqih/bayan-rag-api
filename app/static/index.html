@@ -107,6 +107,8 @@ $('search').onclick=async()=>{
     show(d.results||[]);
   }catch(e){say(e.message)}
 };
+$('q').addEventListener('focus',()=>setTimeout(()=>$('q').select(),0));
+$('q').addEventListener('keydown',e=>{if(e.key==='Enter')$('ask').click()});
 loadDocs().catch(e=>say(e.message));
 </script>
 </body>
