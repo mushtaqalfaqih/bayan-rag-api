@@ -20,8 +20,8 @@ class TextChunker:
 
     def __init__(
         self,
-        chunk_size: int = 300,
-        overlap: int = 50,
+        chunk_size: int = 500,
+        overlap: int = 80,
         normalizer: ArabicTextNormalizer | None = None,
     ):
         if chunk_size <= 0:
@@ -35,7 +35,6 @@ class TextChunker:
 
     def chunk_document(self, document: StoredDocument) -> List[TextChunk]:
         chunks: List[TextChunk] = []
-        step = self.chunk_size - self.overlap
         global_index = 0
 
         for page in document.pages:
@@ -47,6 +46,10 @@ class TextChunker:
             text_len = len(text)
             while start < text_len:
                 end = min(start + self.chunk_size, text_len)
+                if end < text_len:
+                    cut = text.rfind("\n", start + self.chunk_size // 2, end)
+                    if cut != -1:
+                        end = cut
                 slice_text = text[start:end].strip()
                 if slice_text:
                     chunks.append(
@@ -63,6 +66,6 @@ class TextChunker:
 
                 if end >= text_len:
                     break
-                start += step
+                start = max(end - self.overlap, start + 1)
 
         return chunks
