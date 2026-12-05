@@ -4,6 +4,7 @@ import math
 import re
 from typing import Dict, List, Set
 
+import dataclasses
 from app.services.answer_generator import AnswerGenerator
 from app.services.models import RagAnswer, RetrievalMatch
 from app.services.chunker import TextChunk, TextChunker
@@ -176,10 +177,22 @@ class RagIndexService:
         scored.sort(key=lambda m: (-m.score, m.doc_id, m.page_number, m.chunk_index))
         return scored[:top_k]
 
+    def _with_continuation(self, match):
+        """Append the next chunk of the same page, without the overlapping text."""
+        wanted = (match.doc_id, match.page_number, match.chunk_index + 1)
+        for chunk in self._chunks:
+            if (chunk.doc_id, chunk.page_number, chunk.chunk_index) == wanted:
+                head, tail = match.excerpt, chunk.raw_text
+                sizes = range(min(len(head), len(tail)), 0, -1)
+                overlap = next((n for n in sizes if head.endswith(tail[:n])), 0)
+                joint = "" if overlap else "\n"
+                return dataclasses.replace(match, excerpt=head + joint + tail[overlap:])
+        return match
+
     def answer_question(self, question: str, top_k: int = 3) -> RagAnswer:
         matches = self.retrieve(question=question, top_k=top_k)
         grounded = bool(matches)
-        answer_text = self.generator.generate(question=question, matches=matches, tokenize=self._tokenize)
+        answer_text = self.generator.generate(question=question, matches=[self._with_continuation(m) for m in matches], tokenize=self._tokenize)
         return RagAnswer(
             question=question.strip(),
             answer=answer_text,
