@@ -10,7 +10,7 @@ from app.services.chunker import TextChunk, TextChunker
 from app.services.document_store import StoredDocument
 from app.services.text_normalizer import ArabicTextNormalizer
 
-_TOKEN_RE = re.compile(r"[\w\u0600-\u06FF]+")
+_TOKEN_RE = re.compile(r"\w+")
 _STOPWORDS = frozenset(
     "من هو هي هم هذا هذه ذلك تلك ما ماذا هل كيف لماذا اين متي "
     "في علي الي عن مع التي الذي الذين كان كانت يكون ان او ثم قد لا لم لن "
@@ -179,7 +179,7 @@ class RagIndexService:
     def answer_question(self, question: str, top_k: int = 3) -> RagAnswer:
         matches = self.retrieve(question=question, top_k=top_k)
         grounded = bool(matches)
-        answer_text = self.generator.generate(question=question, matches=matches)
+        answer_text = self.generator.generate(question=question, matches=matches, tokenize=self._tokenize)
         return RagAnswer(
             question=question.strip(),
             answer=answer_text,
