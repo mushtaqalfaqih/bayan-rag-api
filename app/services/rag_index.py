@@ -11,6 +11,11 @@ from app.services.document_store import StoredDocument
 from app.services.text_normalizer import ArabicTextNormalizer
 
 _TOKEN_RE = re.compile(r"[\w\u0600-\u06FF]+")
+_STOPWORDS = frozenset(
+    "من هو هي هم هذا هذه ذلك تلك ما ماذا هل كيف لماذا اين متي "
+    "في علي الي عن مع التي الذي الذين كان كانت يكون ان او ثم قد لا لم لن "
+    "ايش شنو وش".split()
+)
 _AR_PREFIXES = ("وال", "بال", "كال", "فال", "لل", "ال", "و", "ف", "ب", "ك")
 _SYNONYM_GROUPS: List[Set[str]] = [
     {"سريه", "كتمان", "حفاظ", "حفظ", "التزام", "يلتزم", "اسرار"},
@@ -68,7 +73,7 @@ class RagIndexService:
         norm = self.normalizer.normalize(text, normalize_taa_marbuta=True)
         weights: Dict[str, float] = {}
         for tok in _TOKEN_RE.findall(norm):
-            if len(tok) <= 1:
+            if len(tok) <= 1 or tok in _STOPWORDS:
                 continue
             stemmed = self._strip_arabic_prefixes(tok)
             for term in {tok, stemmed}:
