@@ -9,7 +9,7 @@ Engineered iteratively on Android via Termux, with `unittest` and GitHub Actions
 [![CI](https://github.com/mushtaqalfaqih/bayan-rag-api/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/mushtaqalfaqih/bayan-rag-api/actions)
 ![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
 ![Starlette](https://img.shields.io/badge/Starlette-ASGI-009688)
-![Tests](https://img.shields.io/badge/Tests-69%20Passed-2ea44f)
+![Tests](https://img.shields.io/badge/Tests-71%20Passed-2ea44f)
 ![Platform](https://img.shields.io/badge/Environment-Android%20%7C%20Termux-3DDC84?logo=android&logoColor=white)
 
 </div>
@@ -166,7 +166,9 @@ BAYAN_STATE_PATH=state.json uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 Retrieval is a **hybrid lexical pipeline** combined with lightweight embeddings:
 
+- **Line-aware chunking:** pages are split into chunks of about 500 characters with an 80-character overlap, preferring to cut at line breaks so headings stay with their answers.
 - **TF-IDF cosine similarity** over normalized Arabic tokens, with Arabic prefix stripping.
+- **Stopword filtering:** common Arabic and dialect question words (for example `من`, `هو`, `ما`, `ايش`) are ignored, so unrelated questions that share only such words match nothing.
 - **Synonym expansion** on the query side (curated groups, normalized spelling).
 - **Character n-gram overlap** for robustness to spelling variation and short queries.
 - **Deterministic hashing embeddings (`HashingEmbeddingProvider`)** with cosine similarity, weighted by `_semantic_weight`.
