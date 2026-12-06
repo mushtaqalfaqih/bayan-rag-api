@@ -12,9 +12,13 @@ from app.services.document_store import DocumentStore
 from app.services.pdf_reader import extract_pdf_text
 from app.services.persistence import JsonStatePersistence
 from app.services.rag_index import RagIndexService
+from app.services.semantic import semantic_from_env
 
 document_store = DocumentStore()
-rag_index = RagIndexService()
+rag_index = RagIndexService(
+    semantic=semantic_from_env(),
+    semantic_min_score=float(os.environ.get("BAYAN_SEMANTIC_MIN_SCORE", "0.8")),
+)
 
 
 logger = logging.getLogger(__name__)
