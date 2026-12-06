@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 744" width="1200" height="744" role="img" aria-labelledby="t d">
+<title id="t">Retrieval evaluation</title>
+<desc id="d">Benchmark on labeled Arabic QA cases: did the right page come back first?</desc>
+<defs>
+<marker id="arr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#64748b"/></marker>
+</defs>
+<rect x="1" y="1" width="1198" height="742" rx="18" fill="#ffffff" stroke="#d5dbe5" stroke-width="2"/>
+<text x="40" y="52" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="28" font-weight="800" fill="#1f2937">Retrieval evaluation</text>
+<text x="40" y="78" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="16" fill="#5b6472">Benchmark on labeled Arabic QA cases: did the right page come back first?</text>
+<rect id="g1" class="group" x="40" y="100" width="300" height="252" rx="14" fill="#f8fafc" stroke="#3b6fd4" stroke-width="1.6" stroke-dasharray="7 6"/>
+<text x="58" y="130" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="18" font-weight="700" fill="#1f2937" text-anchor="start">Inputs</text>
+<rect id="b2" class="box" x="60" y="148" width="260" height="84" rx="10" fill="#e8f0fe" stroke="#3b6fd4" stroke-width="2"/>
+<text x="190.0" y="175.5" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="18" font-weight="700" fill="#1d4ba8" text-anchor="middle" data-in="b2">8 labeled QA cases</text>
+<text x="190.0" y="195.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b2">Arabic question →</text>
+<text x="190.0" y="215.5" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b2">expected (title, page_number)</text>
+<rect id="b3" class="box" x="60" y="250" width="260" height="84" rx="10" fill="#e8f0fe" stroke="#3b6fd4" stroke-width="2"/>
+<text x="190.0" y="277.5" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="18" font-weight="700" fill="#1d4ba8" text-anchor="middle" data-in="b3">3 sample documents</text>
+<text x="190.0" y="297.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b3">the corpus the cases</text>
+<text x="190.0" y="317.5" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b3">are scored against</text>
+<path d="M342,226 L378,226" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect id="b4" class="box" x="380" y="160" width="220" height="132" rx="10" fill="#fff4e0" stroke="#d98a00" stroke-width="2"/>
+<text x="490.0" y="200.75" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="17" font-weight="700" fill="#9a5f00" text-anchor="middle" data-in="b4">RetrievalEvaluator</text>
+<text x="490.0" y="220.25" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b4">top_k = 2</text>
+<text x="490.0" y="240.75" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b4">retrieves passages and</text>
+<text x="490.0" y="261.25" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b4">compares to the label</text>
+<path d="M602,226 L638,226" fill="none" stroke="#64748b" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" marker-end="url(#arr)"/>
+<rect id="g5" class="group" x="640" y="100" width="520" height="252" rx="14" fill="#f8fafc" stroke="#2e8b57" stroke-width="1.6" stroke-dasharray="7 6"/>
+<text x="658" y="130" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="18" font-weight="700" fill="#1f2937" text-anchor="start">Metrics  ·  8 cases, top_k = 2</text>
+<circle cx="740" cy="204" r="44" fill="none" stroke="#e1e6ee" stroke-width="14"/>
+<circle cx="740" cy="204" r="44" fill="none" stroke="#2e8b57" stroke-width="14"/>
+<text x="740" y="211" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="19" font-weight="800" fill="#1f2937" text-anchor="middle">1.0000</text>
+<text x="740" y="286" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">Page hit rate</text>
+<text x="740" y="309" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14" font-weight="400" fill="#5b6472" text-anchor="middle">title + page match</text>
+<circle cx="900" cy="204" r="44" fill="none" stroke="#e1e6ee" stroke-width="14"/>
+<circle cx="900" cy="204" r="44" fill="none" stroke="#2e8b57" stroke-width="14"/>
+<text x="900" y="211" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="19" font-weight="800" fill="#1f2937" text-anchor="middle">1.0000</text>
+<text x="900" y="286" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">Title hit rate</text>
+<text x="900" y="309" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14" font-weight="400" fill="#5b6472" text-anchor="middle">title match only</text>
+<circle cx="1060" cy="204" r="44" fill="none" stroke="#e1e6ee" stroke-width="14"/>
+<circle cx="1060" cy="204" r="44" fill="none" stroke="#2e8b57" stroke-width="14"/>
+<text x="1060" y="211" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="19" font-weight="800" fill="#1f2937" text-anchor="middle">1.0000</text>
+<text x="1060" y="286" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="17" font-weight="700" fill="#1f2937" text-anchor="middle">MRR</text>
+<text x="1060" y="309" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14" font-weight="400" fill="#5b6472" text-anchor="middle">mean of 1 / rank</text>
+<rect id="b6" class="box" x="40" y="386" width="540" height="110" rx="10" fill="#f3f4f6" stroke="#9aa3b2" stroke-width="2"/>
+<text x="310.0" y="436.5" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="18" font-weight="700" fill="#374151" text-anchor="middle" data-in="b6">Run the benchmark (CLI)</text>
+<text x="310.0" y="456.5" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="15" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b6">python -m eval.run_eval --top-k 2 --verbose</text>
+<rect id="b7" class="box" x="620" y="386" width="540" height="110" rx="10" fill="#f3f4f6" stroke="#9aa3b2" stroke-width="2"/>
+<text x="890.0" y="426.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="18" font-weight="700" fill="#374151" text-anchor="middle" data-in="b7">…or call the API</text>
+<text x="890.0" y="446.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b7">POST /evaluate</text>
+<text x="890.0" y="467.0" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="15" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="b7">returns page_hit_rate, title_hit_rate, mrr</text>
+<rect id="mrr" class="box" x="40" y="530" width="760" height="170" rx="10" fill="#fff4e0" stroke="#d98a00" stroke-width="2"/>
+<text x="64" y="566" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="18" font-weight="700" fill="#9a5f00" text-anchor="start" data-in="mrr">How MRR reads</text>
+<text x="64" y="596" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, 'DejaVu Sans Mono', monospace" font-size="16" font-weight="500" fill="#1f2937" text-anchor="start" data-in="mrr">MRR = mean( 1 / rank of the first matching page )</text>
+<text x="64" y="641" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="15" font-weight="500" fill="#5b6472" text-anchor="start" data-in="mrr">correct page at rank 1</text>
+<rect x="290" y="622" width="300" height="26" rx="6" fill="#d98a00"/>
+<text x="602" y="641" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="15" font-weight="700" fill="#9a5f00" text-anchor="start" data-in="mrr">1.00</text>
+<text x="64" y="679" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="15" font-weight="500" fill="#5b6472" text-anchor="start" data-in="mrr">correct page at rank 2</text>
+<rect x="290" y="660" width="150" height="26" rx="6" fill="#d98a00"/>
+<text x="452" y="679" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="15" font-weight="700" fill="#9a5f00" text-anchor="start" data-in="mrr">0.50</text>
+<rect id="tests" class="box" x="840" y="530" width="320" height="170" rx="10" fill="#e6f4ea" stroke="#2e8b57" stroke-width="2"/>
+<text x="1000" y="604" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="58" font-weight="800" fill="#1b6b3f" text-anchor="middle" data-in="tests">73</text>
+<text x="1000" y="636" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="20" font-weight="700" fill="#1b6b3f" text-anchor="middle" data-in="tests">tests passed</text>
+<text x="1000" y="664" font-family="'Segoe UI', Roboto, 'Helvetica Neue', Arial, 'Noto Sans Arabic', 'DejaVu Sans', sans-serif" font-size="14.5" font-weight="400" fill="#5b6472" text-anchor="middle" data-in="tests">unittest · GitHub Actions CI</text>
+</svg>

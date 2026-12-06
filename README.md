@@ -45,6 +45,10 @@ flowchart LR
     Index --> Answer(Cited Passage and Page)
 ```
 
+<p align="center">
+  <img src="docs/diagrams/01-system-architecture.svg" alt="System architecture: clients, Starlette API routes, services and storage" width="100%">
+</p>
+
 ---
 
 ## Key Features
@@ -139,6 +143,10 @@ curl -X POST "http://127.0.0.1:8000/documents/pdf?title=My%20Document" \
 - The maximum file size is 20 MB (larger files return `413`).
 - Scanned PDFs (images without a text layer) are rejected with `400`, because they would require OCR.
 
+<p align="center">
+  <img src="docs/diagrams/02-ingestion-pipeline.svg" alt="Ingestion pipeline: upload, extract pages, normalize Arabic, chunk, tag and index, persist" width="100%">
+</p>
+
 ---
 
 ## API Reference
@@ -176,6 +184,10 @@ BAYAN_STATE_PATH=state.json uvicorn app.main:app --host 127.0.0.1 --port 8000
 - If the state file is invalid, it is moved to `<path>.corrupt-<timestamp>` and the server starts empty instead of crashing.
 - `GET /documents/export` and `POST /documents/import` move the same JSON format between instances.
 
+<p align="center">
+  <img src="docs/diagrams/06-persistent-state.svg" alt="Persistent state lifecycle: startup loading, atomic writes, export and import" width="100%">
+</p>
+
 ---
 
 ## How Retrieval Works
@@ -190,6 +202,14 @@ Retrieval is a **hybrid lexical pipeline** combined with lightweight embeddings:
 - **Deterministic hashing embeddings (`HashingEmbeddingProvider`)** with cosine similarity, weighted by `_semantic_weight`.
 - **Index synchronization:** `RagIndexService._rebuild_index` keeps `_chunk_embeddings` aligned with `_chunks` across uploads, reindexing, and deletion.
 - **Grounding guard:** passages scoring below the relevance threshold are dropped, so unrelated questions return `grounded: false`.
+
+<p align="center">
+  <img src="docs/diagrams/03-retrieval-pipeline.svg" alt="Retrieval pipeline: query processing, hybrid scoring, grounding guard, cited answer" width="100%">
+</p>
+
+<p align="center">
+  <img src="docs/diagrams/04-ask-sequence.svg" alt="Sequence diagram of POST /ask for grounded and ungrounded answers" width="100%">
+</p>
 
 ---
 
@@ -210,6 +230,10 @@ Run the benchmark:
 ```bash
 python -m eval.run_eval --top-k 2 --verbose
 ```
+
+<p align="center">
+  <img src="docs/diagrams/05-retrieval-evaluation.svg" alt="Retrieval evaluation: labeled cases, RetrievalEvaluator, page hit rate, title hit rate and MRR" width="100%">
+</p>
 
 ---
 
