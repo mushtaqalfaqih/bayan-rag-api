@@ -4,21 +4,25 @@ from app.services.document_store import DocumentStore
 from app.services.evaluator import RetrievalEvaluator
 from app.services.rag_index import RagIndexService
 from eval.benchmark_cases import EVAL_CASES, SAMPLE_DOCUMENTS
+from eval.benchmark_hard import HARD_CASES, HARD_DOCUMENTS
+
+SUITES = {"basic": (SAMPLE_DOCUMENTS, EVAL_CASES), "hard": (HARD_DOCUMENTS, HARD_CASES)}
 
 
-def run_benchmark(top_k: int = 2, verbose: bool = False) -> None:
+def run_benchmark(top_k: int = 2, verbose: bool = False, suite: str = 'basic') -> None:
+    documents, cases = SUITES[suite]
     store = DocumentStore()
     index = RagIndexService()
 
-    for title, content in SAMPLE_DOCUMENTS:
+    for title, content in documents:
         doc = store.add_document(title, content)
         index.index_document(doc)
 
     evaluator = RetrievalEvaluator(index)
-    report = evaluator.evaluate(EVAL_CASES, top_k=top_k)
+    report = evaluator.evaluate(cases, top_k=top_k)
 
     if verbose:
-        for idx, case in enumerate(EVAL_CASES, start=1):
+        for idx, case in enumerate(cases, start=1):
             matches = index.retrieve(case.question, top_k=top_k)
             hit = any(
                 m.title == case.expected_title and m.page_number == case.expected_page
@@ -40,8 +44,9 @@ def main() -> None:
     parser = argparse.ArgumentParser(description='Run Bayan RAG retrieval benchmark.')
     parser.add_argument('--top-k', type=int, default=2, help='Number of top passages to evaluate')
     parser.add_argument('--verbose', action='store_true', help='Print per-case retrieval results')
+    parser.add_argument('--suite', choices=['basic', 'hard'], default='basic', help='Benchmark suite to run')
     args = parser.parse_args()
-    run_benchmark(top_k=args.top_k, verbose=args.verbose)
+    run_benchmark(top_k=args.top_k, verbose=args.verbose, suite=args.suite)
 
 
 if __name__ == '__main__':
