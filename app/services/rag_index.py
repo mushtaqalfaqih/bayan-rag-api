@@ -47,6 +47,10 @@ class RagIndexService:
         self._synonym_map: Dict[str, Set[str]] = self._build_synonym_map()
         self._embedder = HashingEmbeddingProvider(dim=256)
         self._semantic_weight = 0.25
+        self._tfidf_weight = 0.85
+        self._ngram_weight = 0.15
+        self._min_score = 0.08
+        self._expand_synonyms = True
         self._chunk_embeddings = []
 
     @staticmethod
@@ -131,7 +135,7 @@ class RagIndexService:
         if not self._chunks:
             return []
 
-        q_tokens = self._tokenize(question, expand_synonyms=True)
+        q_tokens = self._tokenize(question, expand_synonyms=self._expand_synonyms)
         if not q_tokens:
             return []
 
@@ -161,8 +165,8 @@ class RagIndexService:
             if q_ngrams and c_ngrams:
                 ngram_overlap = len(q_ngrams & c_ngrams) / len(q_ngrams)
 
-            combined = (0.85 * tfidf_score) + (0.15 * ngram_overlap)
-            if combined >= 0.08:
+            combined = (self._tfidf_weight * tfidf_score) + (self._ngram_weight * ngram_overlap)
+            if combined >= self._min_score:
                 scored.append(
                     RetrievalMatch(
                         doc_id=chunk.doc_id,
