@@ -10,8 +10,10 @@ from app.services.models import RagAnswer, RetrievalMatch
 from app.services.chunker import TextChunk, TextChunker
 from app.services.document_store import StoredDocument
 from app.services.text_normalizer import ArabicTextNormalizer
+from app.services.semantic import SemanticEmbedder, dot
 
 _TOKEN_RE = re.compile(r"\w+")
+_RRF_K = 60
 _STOPWORDS = frozenset(
     "من هو هي هم هذا هذه ذلك تلك ما ماذا هل كيف لماذا اين متي "
     "في علي الي عن مع التي الذي الذين كان كانت يكون ان او ثم قد لا لم لن "
@@ -36,6 +38,8 @@ class RagIndexService:
         self,
         chunker: TextChunker | None = None,
         normalizer: ArabicTextNormalizer | None = None,
+        semantic: SemanticEmbedder | None = None,
+        semantic_min_score: float = 0.8,
     ):
         self.normalizer = normalizer or ArabicTextNormalizer()
         self.chunker = chunker or TextChunker(normalizer=self.normalizer)
@@ -52,6 +56,9 @@ class RagIndexService:
         self._min_score = 0.08
         self._expand_synonyms = True
         self._chunk_embeddings = []
+        self._semantic = semantic
+        self._semantic_min_score = semantic_min_score
+        self._semantic_vectors: Dict[str, List[float]] = {}
 
     @staticmethod
     def _build_synonym_map() -> Dict[str, Set[str]]:
@@ -97,6 +104,7 @@ class RagIndexService:
         if not hasattr(self, '_embedder'):
             self._embedder = HashingEmbeddingProvider(dim=256)
         self._chunk_embeddings = [self._embedder.embed_text(c.normalized_text) for c in self._chunks]
+        self._embed_new_chunks()
         self._idf = {}
         if total_docs == 0:
             return
@@ -132,6 +140,11 @@ class RagIndexService:
             raise ValueError("Question cannot be empty")
         if top_k <= 0:
             raise ValueError("top_k must be positive")
+        if self._semantic is None:
+            return self._lexical_matches(question, self._min_score)[:top_k]
+        return self._hybrid_matches(question, top_k)
+
+    def _lexical_matches(self, question: str, min_score: float) -> List[RetrievalMatch]:
         if not self._chunks:
             return []
 
@@ -166,7 +179,7 @@ class RagIndexService:
                 ngram_overlap = len(q_ngrams & c_ngrams) / len(q_ngrams)
 
             combined = (self._tfidf_weight * tfidf_score) + (self._ngram_weight * ngram_overlap)
-            if combined >= self._min_score:
+            if combined >= min_score:
                 scored.append(
                     RetrievalMatch(
                         doc_id=chunk.doc_id,
@@ -179,7 +192,47 @@ class RagIndexService:
                 )
 
         scored.sort(key=lambda m: (-m.score, m.doc_id, m.page_number, m.chunk_index))
-        return scored[:top_k]
+        return scored
+
+    def _embed_new_chunks(self) -> None:
+        if self._semantic is None:
+            return
+        current = {c.raw_text for c in self._chunks}
+        self._semantic_vectors = {t: v for t, v in self._semantic_vectors.items() if t in current}
+        texts = list(dict.fromkeys(c.raw_text for c in self._chunks if c.raw_text not in self._semantic_vectors))
+        if texts:
+            for text, vector in zip(texts, self._semantic.embed_passages(texts)):
+                self._semantic_vectors[text] = vector
+
+    def _hybrid_matches(self, question: str, top_k: int) -> List[RetrievalMatch]:
+        if not self._chunks:
+            return []
+        self._embed_new_chunks()
+        q_vec = self._semantic.embed_queries([question])[0]
+        sims = [dot(q_vec, self._semantic_vectors[c.raw_text]) for c in self._chunks]
+        if max(sims) < self._semantic_min_score:
+            return []
+        position = {(c.doc_id, c.page_number, c.chunk_index): i for i, c in enumerate(self._chunks)}
+        lexical = self._lexical_matches(question, 0.0)
+        lexical_order = [position[(m.doc_id, m.page_number, m.chunk_index)] for m in lexical]
+        dense_order = sorted(range(len(self._chunks)), key=lambda i: -sims[i])
+        fused: Dict[int, float] = {}
+        for order in (lexical_order, dense_order):
+            for rank, i in enumerate(order, start=1):
+                fused[i] = fused.get(i, 0.0) + 1.0 / (_RRF_K + rank)
+        best_first = sorted(fused, key=lambda i: -fused[i])
+        return [
+            RetrievalMatch(
+                doc_id=c.doc_id,
+                title=c.title,
+                page_number=c.page_number,
+                chunk_index=c.chunk_index,
+                score=round(sims[i], 4),
+                excerpt=c.raw_text,
+            )
+            for i in best_first[:top_k]
+            for c in [self._chunks[i]]
+        ]
 
     def _with_continuation(self, match):
         """Append the next chunk of the same page, without the overlapping text."""
